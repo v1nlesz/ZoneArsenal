@@ -1,26 +1,38 @@
-
 name: build
 on: [push, workflow_dispatch]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip if the project was uploaded as a zip
+
+      - name: Extract ZoneArms source
         run: |
-          if [ -f zonearms-source.zip ]; then unzip -o zonearms-source.zip; fi
+          shopt -s nullglob
+          zips=(zonearms-source*.zip)
+          if [ ${#zips[@]} -gt 0 ]; then
+            for archive in "${zips[@]}"; do
+              unzip -o "$archive" -d .
+            done
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '7.6.4'
-      - name: Build
+
+      - name: Build ZoneArms 1.2.0
         run: |
-          if [ -f zonearms/build.gradle ]; then cd zonearms; fi
-          gradle build --no-daemon
+          cd zonearms
+          gradle clean build --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
-          name: zonearms-jar
-          path: '**/build/libs/*.jar'
+          name: zonearms-1.2.0
+          path: zonearms/build/libs/*.jar
+          if-no-files-found: error
