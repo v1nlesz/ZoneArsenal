@@ -8,14 +8,28 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Extract ZoneArms source
+        shell: bash
         run: |
-          shopt -s nullglob
-          zips=(zonearms-source*.zip)
-          if [ ${#zips[@]} -gt 0 ]; then
-            for archive in "${zips[@]}"; do
-              unzip -o "$archive" -d .
-            done
+          set -euo pipefail
+          if [[ -f "zonearms-source (1).zip" ]]; then
+            ARCHIVE="zonearms-source (1).zip"
+          elif [[ -f "zonearms-source.zip" ]]; then
+            ARCHIVE="zonearms-source.zip"
+          else
+            echo "Source ZIP not found"
+            exit 1
           fi
+          rm -rf /tmp/zonearms-source
+          mkdir -p /tmp/zonearms-source
+          unzip -q "$ARCHIVE" -d /tmp/zonearms-source
+          PROJECT_DIR="$(find /tmp/zonearms-source -type f -name build.gradle -print -quit | xargs -r dirname)"
+          if [[ -z "$PROJECT_DIR" ]]; then
+            echo "No build.gradle found"
+            exit 1
+          fi
+          rm -rf zonearms
+          mkdir -p zonearms
+          cp -a "$PROJECT_DIR"/. zonearms/
 
       - uses: actions/setup-java@v4
         with:
@@ -26,13 +40,11 @@ jobs:
         with:
           gradle-version: '7.6.4'
 
-      - name: Build ZoneArms 1.2.0
-        run: |
-          cd zonearms
-          gradle clean build --no-daemon
+      - name: Build ZoneArms
+        run: gradle -p zonearms clean build --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
-          name: zonearms-1.2.0
+          name: zonearms-build
           path: zonearms/build/libs/*.jar
           if-no-files-found: error
