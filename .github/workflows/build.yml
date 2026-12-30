@@ -1,50 +1,61 @@
+
+
 name: build
+
 on: [push, workflow_dispatch]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Extract ZoneArms source
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -f "zonearms-source (1).zip" ]]; then
-            ARCHIVE="zonearms-source (1).zip"
-          elif [[ -f "zonearms-source.zip" ]]; then
-            ARCHIVE="zonearms-source.zip"
-          else
-            echo "Source ZIP not found"
+
+          ARCHIVE="zonearms-1.4.0-albatros-onepiece-source.zip"
+
+          if [[ ! -f "$ARCHIVE" ]]; then
+            echo "Source ZIP not found: $ARCHIVE"
+            ls -la
             exit 1
           fi
-          rm -rf /tmp/zonearms-source
+
           mkdir -p /tmp/zonearms-source
           unzip -q "$ARCHIVE" -d /tmp/zonearms-source
-          PROJECT_DIR="$(find /tmp/zonearms-source -type f -name build.gradle -print -quit | xargs -r dirname)"
+
+          PROJECT_DIR="$(find /tmp/zonearms-source -type f -name build.gradle -printf '%h\n' | head -n 1)"
+
           if [[ -z "$PROJECT_DIR" ]]; then
             echo "No build.gradle found"
             exit 1
           fi
+
           rm -rf zonearms
           mkdir -p zonearms
           cp -a "$PROJECT_DIR"/. zonearms/
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '7.6.4'
 
       - name: Build ZoneArms
         run: gradle -p zonearms clean build --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
         with:
-          name: zonearms-build
+          name: zonearms-jar
           path: zonearms/build/libs/*.jar
           if-no-files-found: error
