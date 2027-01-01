@@ -17,7 +17,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          ARCHIVE="zonearms-1.4.0-albatros-onepiece-source.zip"
+          ARCHIVE="zonearms-source (4).zip"
 
           if [[ ! -f "$ARCHIVE" ]]; then
             echo "Source ZIP not found: $ARCHIVE"
